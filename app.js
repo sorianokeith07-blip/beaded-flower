@@ -43,8 +43,102 @@ function openPattern(id){
  document.getElementById("stepsList").innerHTML=p.steps.map(x=>`<li>${x}</li>`).join("");
  document.getElementById("makerNote").textContent=p.note;
  document.getElementById("finishNote").textContent=p.finish;
+ renderBeadChart(p);
  const modal=document.getElementById("patternModal");modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";document.getElementById("modalClose").focus();
 }
+
+function renderBeadChart(p) {
+ const colors = {
+  daisy:"#fffdf0", rose:"#d94b78", tulip:"#e77a9b",
+  sunflower:"#f2b632", cherry:"#f5b4c9", lavender:"#9274bb",
+  lily:"#fff8e8", orchid:"#bd70b5", forget:"#83c9e8",
+  poppy:"#e34b45", peony:"#e99ab7", dahlia:"#c85c91",
+  jasmine:"#fffdf5", cosmos:"#df83ae", buttercup:"#f4d32e",
+  lotus:"#ee91b6"
+ };
+ const counts = {
+  daisy:8, rose:12, tulip:6, sunflower:16, cherry:5,
+  lavender:7, lily:6, orchid:6, forget:5, poppy:4,
+  peony:14, dahlia:16, jasmine:6, cosmos:8,
+  buttercup:5, lotus:16
+ };
+
+ const petalColor = colors[p.id] || "#e99ab7";
+ const centerColor = ["rose","poppy","sunflower","dahlia"].includes(p.id) ? "#8b542d" : "#e8bd45";
+ const total = counts[p.id] || 6;
+ const cx=220, cy=150;
+ let beads = "";
+
+ function bead(x,y,color,r=7) {
+  return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${color}" stroke="#65594e" stroke-width="1.2"/>`;
+ }
+
+ // Individual beads arranged in radial petal rows.
+ for(let i=0;i<total;i++){
+  const angle=(Math.PI*2*i/total)-Math.PI/2;
+  const ux=Math.cos(angle), uy=Math.sin(angle);
+  const px=-uy, py=ux;
+  const rows=[3,4,5,4];
+
+  rows.forEach((n,row)=>{
+   const distance=39+row*19;
+   for(let j=0;j<n;j++){
+    const offset=(j-(n-1)/2)*9;
+    const x=cx+ux*distance+px*offset;
+    const y=cy+uy*distance+py*offset;
+    beads+=bead(x,y,petalColor,5.8);
+   }
+  });
+ }
+
+ // Flower centre beads.
+ for(let i=0;i<9;i++){
+  const a=(Math.PI*2*i/9);
+  beads+=bead(cx+Math.cos(a)*11,cy+Math.sin(a)*11,centerColor,6);
+ }
+ beads+=bead(cx,cy,centerColor,7);
+
+ // Stem and two bead leaves.
+ const stem=`<path d="M220 240 L220 335" stroke="#66845d" stroke-width="5" stroke-linecap="round"/>
+ <path d="M218 290 Q170 250 145 275 Q175 310 218 290" fill="#a3bd82" stroke="#66845d" stroke-width="2"/>
+ <path d="M222 315 Q265 275 292 295 Q267 330 222 315" fill="#a3bd82" stroke="#66845d" stroke-width="2"/>`;
+
+ const legend=`
+ <div class="bead-legend">
+  <span><i style="background:${petalColor}"></i> Petal beads</span>
+  <span><i style="background:${centerColor}"></i> Centre beads</span>
+  <span><i style="background:#a3bd82"></i> Leaf and stem</span>
+ </div>`;
+
+ const panel=document.getElementById("visualPatternPanel");
+ panel.innerHTML=`
+  <div class="visual-chart-heading">
+   <div><span class="chart-kicker">VISUAL BEADWORK PATTERN</span>
+   <h3>${p.name} · Bead Placement</h3>
+   <p>Top-view arrangement of individual beads</p></div>
+   <span class="chart-badge">PATTERN CHART</span>
+  </div>
+  <div class="bead-chart">
+   <svg viewBox="0 0 440 360" role="img" aria-label="Visual bead placement chart for ${p.name}">
+    <defs><pattern id="chartGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+     <path d="M20 0H0V20" fill="none" stroke="#e9e2d6" stroke-width=".7"/>
+    </pattern></defs>
+    <rect width="440" height="360" rx="12" fill="#fffdf8"/>
+    <rect width="440" height="360" rx="12" fill="url(#chartGrid)"/>
+    ${stem}
+    ${beads}
+   </svg>
+  </div>
+  ${legend}
+  <div class="chart-information">
+   <div><strong>${total}</strong><span>Petal sections</span></div>
+   <div><strong>${total*16+9}</strong><span>Illustrated flower-head beads</span></div>
+   <div><strong>3</strong><span>Color groups</span></div>
+  </div>
+  <p class="chart-disclaimer">This is a visual arrangement guide. Exact bead counts, wire paths and construction rows still need to be specified for a fully reproducible pattern.</p>
+ `;
+}
+
 function closeModal(){const m=document.getElementById("patternModal");m.classList.remove("open");m.setAttribute("aria-hidden","true");document.body.style.overflow=""}
 search.addEventListener("input",render);
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");level=b.dataset.level;render()}));
