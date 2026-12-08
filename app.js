@@ -47,95 +47,102 @@ function openPattern(id){
  const modal=document.getElementById("patternModal");modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";document.getElementById("modalClose").focus();
 }
 
+
 function renderBeadChart(p) {
- const colors = {
-  daisy:"#fffdf0", rose:"#d94b78", tulip:"#e77a9b",
-  sunflower:"#f2b632", cherry:"#f5b4c9", lavender:"#9274bb",
-  lily:"#fff8e8", orchid:"#bd70b5", forget:"#83c9e8",
-  poppy:"#e34b45", peony:"#e99ab7", dahlia:"#c85c91",
-  jasmine:"#fffdf5", cosmos:"#df83ae", buttercup:"#f4d32e",
-  lotus:"#ee91b6"
- };
- const counts = {
-  daisy:8, rose:12, tulip:6, sunflower:16, cherry:5,
-  lavender:7, lily:6, orchid:6, forget:5, poppy:4,
-  peony:14, dahlia:16, jasmine:6, cosmos:8,
-  buttercup:5, lotus:16
+ const patterns = {
+  daisy:      {name:"Rounded loop petal", rows:[3,5,7,5], repeat:"7", method:"Beaded loop", color:"#fffdf0", note:"Thread each row's beads onto the wire in sequence. Shape the completed strand into an elongated loop and twist the wire ends at the base."},
+  rose:       {name:"Rounded rose petal", rows:[3,5,7,9,7], repeat:"3–5 per layer", method:"Curved-row petal", color:"#d94b78", note:"Build the petal from the central row outward. Use the same pattern as a starting size; make smaller and larger versions for the rose layers."},
+  tulip:      {name:"Pointed tulip petal", rows:[3,5,7,9,7,5,3], repeat:"6", method:"Tapered return-row petal", color:"#e77a9b", note:"Build the rows symmetrically, increasing toward the widest row and decreasing toward the tip. Shape the finished petal into a shallow cup."},
+  sunflower: {name:"Long sunflower petal", rows:[3,5,7,9,11], repeat:"12–16", method:"Tapered petal", color:"#f2b632", note:"Use the longest row as the widest part of the petal. Keep the tip narrow and gently curve the finished petal."},
+  cherry:     {name:"Small rounded blossom petal", rows:[3,5,5], repeat:"5", method:"Beaded loop", color:"#f5b4c9", note:"Form a small rounded loop from the beads. Twist the wire at the base and repeat four more times for the blossom."},
+  lavender:  {name:"Tiny lavender bead loop", rows:[3], repeat:"12–18 loops", method:"Small bead loop", color:"#9274bb", note:"Thread three beads and twist the wire close to the base to create one tiny loop. Attach repeated loops in staggered pairs along the stem."},
+  lily:       {name:"Broad calla lily petal", rows:[3,5,7,9,11,9,7], repeat:"1", method:"Curved-row petal", color:"#fff8e8", note:"Create one broad petal with a tapered upper edge. Curve the completed piece into a funnel around the central spadix."},
+  orchid:     {name:"Broad orchid side petal", rows:[3,5,7,9,11,9], repeat:"2 side petals", method:"Curved-row petal", color:"#bd70b5", note:"Make two matching broad side petals. This is the side-petal component; the upper petals and lip require their own different shapes."},
+  forget:     {name:"Tiny rounded petal", rows:[3], repeat:"5", method:"Small bead loop", color:"#83c9e8", note:"Thread three blue beads and form a compact loop. Make five matching loops and gather them around one yellow centre bead."},
+  poppy:      {name:"Broad rounded poppy petal", rows:[3,5,7,9,7,5], repeat:"4", method:"Curved-row petal", color:"#e34b45", note:"Create four broad petals. Gently wave the outer edges after shaping to give the flower its characteristic open appearance."},
+  peony:      {name:"Rounded peony petal", rows:[3,5,7,9,7], repeat:"5 small; 8–10 medium; 10–14 large", method:"Layered curved-row petal", color:"#e99ab7", note:"This is the base petal chart. Make smaller and larger versions by adjusting the number of rows, then arrange them in overlapping layers."},
+  dahlia:     {name:"Pointed dahlia petal", rows:[3,5,7,9,7], repeat:"8 inner; 12 medium; 12–16 outer", method:"Tapered pointed petal", color:"#c85c91", note:"Make repeated pointed petals. Increase the length for each outer layer and keep petals within each layer consistent."},
+  jasmine:    {name:"Narrow jasmine petal", rows:[3,5,7], repeat:"5–6", method:"Narrow loop petal", color:"#fffdf5", note:"Keep the petal narrow and symmetrical. Make five or six matching pieces and gather them around a pale centre."},
+  cosmos:     {name:"Long cosmos petal", rows:[3,5,7,9,7], repeat:"8", method:"Elongated petal", color:"#df83ae", note:"Make eight matching elongated petals. Keep the tips narrow and leave small spaces between petals when assembling."},
+  buttercup:  {name:"Rounded buttercup petal", rows:[3,5,7], repeat:"5", method:"Beaded loop", color:"#f4d32e", note:"Form a rounded loop from the beads. Make five matching petals and gather their wire bases underneath."},
+  lotus:      {name:"Pointed lotus petal", rows:[3,5,7,9,7], repeat:"6 inner; 8 medium; 8 outer", method:"Layered pointed petal", color:"#ee91b6", note:"Use this as the base pointed petal. Make narrower inner petals and broader outer petals to create the layered lotus shape."}
  };
 
- const petalColor = colors[p.id] || "#e99ab7";
- const centerColor = ["rose","poppy","sunflower","dahlia"].includes(p.id) ? "#8b542d" : "#e8bd45";
- const total = counts[p.id] || 6;
- const cx=220, cy=150;
+ const data = patterns[p.id];
+ const panel = document.getElementById("visualPatternPanel");
+
+ if (!data) {
+  panel.innerHTML = "<p>Petal pattern is being prepared.</p>";
+  return;
+ }
+
+ const total = data.rows.reduce((a,b)=>a+b,0);
+ const spacing = 25;
+ const max = Math.max(...data.rows);
+ const width = Math.max(440, max * spacing + 150);
+ const height = data.rows.length * 55 + 85;
  let beads = "";
 
- function bead(x,y,color,r=7) {
-  return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${color}" stroke="#65594e" stroke-width="1.2"/>`;
- }
+ data.rows.forEach((count, index) => {
+  const y = 55 + index * 55;
+  const rowWidth = (count - 1) * spacing;
+  const firstX = (width - rowWidth) / 2;
 
- // Individual beads arranged in radial petal rows.
- for(let i=0;i<total;i++){
-  const angle=(Math.PI*2*i/total)-Math.PI/2;
-  const ux=Math.cos(angle), uy=Math.sin(angle);
-  const px=-uy, py=ux;
-  const rows=[3,4,5,4];
+  beads += `<text x="28" y="${y+5}" font-size="13" fill="#65594e">R${index+1}</text>`;
+  beads += `<text x="${width-30}" y="${y+5}" text-anchor="end" font-size="13" fill="#65594e">${count} beads</text>`;
 
-  rows.forEach((n,row)=>{
-   const distance=39+row*19;
-   for(let j=0;j<n;j++){
-    const offset=(j-(n-1)/2)*9;
-    const x=cx+ux*distance+px*offset;
-    const y=cy+uy*distance+py*offset;
-    beads+=bead(x,y,petalColor,5.8);
-   }
-  });
- }
+  for (let i = 0; i < count; i++) {
+   const x = firstX + i * spacing;
+   beads += `
+    <circle cx="${x}" cy="${y}" r="10"
+      fill="${data.color}" stroke="#66594d" stroke-width="1.5"/>
+   `;
+  }
+ });
 
- // Flower centre beads.
- for(let i=0;i<9;i++){
-  const a=(Math.PI*2*i/9);
-  beads+=bead(cx+Math.cos(a)*11,cy+Math.sin(a)*11,centerColor,6);
- }
- beads+=bead(cx,cy,centerColor,7);
-
- // Stem and two bead leaves.
- const stem=`<path d="M220 240 L220 335" stroke="#66845d" stroke-width="5" stroke-linecap="round"/>
- <path d="M218 290 Q170 250 145 275 Q175 310 218 290" fill="#a3bd82" stroke="#66845d" stroke-width="2"/>
- <path d="M222 315 Q265 275 292 295 Q267 330 222 315" fill="#a3bd82" stroke="#66845d" stroke-width="2"/>`;
-
- const legend=`
- <div class="bead-legend">
-  <span><i style="background:${petalColor}"></i> Petal beads</span>
-  <span><i style="background:${centerColor}"></i> Centre beads</span>
-  <span><i style="background:#a3bd82"></i> Leaf and stem</span>
- </div>`;
-
- const panel=document.getElementById("visualPatternPanel");
- panel.innerHTML=`
+ panel.innerHTML = `
   <div class="visual-chart-heading">
-   <div><span class="chart-kicker">VISUAL BEADWORK PATTERN</span>
-   <h3>${p.name} · Bead Placement</h3>
-   <p>Top-view arrangement of individual beads</p></div>
-   <span class="chart-badge">PATTERN CHART</span>
+   <div>
+    <span class="chart-kicker">INDIVIDUAL PETAL PATTERN</span>
+    <h3>${p.name} · ${data.name}</h3>
+    <p>One petal only · Follow the bead rows from top to bottom.</p>
+   </div>
+   <span class="chart-badge">PETAL CHART</span>
   </div>
-  <div class="bead-chart">
-   <svg viewBox="0 0 440 360" role="img" aria-label="Visual bead placement chart for ${p.name}">
-    <defs><pattern id="chartGrid" width="20" height="20" patternUnits="userSpaceOnUse">
-     <path d="M20 0H0V20" fill="none" stroke="#e9e2d6" stroke-width=".7"/>
-    </pattern></defs>
-    <rect width="440" height="360" rx="12" fill="#fffdf8"/>
-    <rect width="440" height="360" rx="12" fill="url(#chartGrid)"/>
-    ${stem}
+
+  <div style="background:#fffdf8;border:1px solid #e9e2d6;border-radius:14px;padding:15px;overflow-x:auto">
+   <svg viewBox="0 0 ${width} ${height}" width="100%"
+     style="min-width:300px;display:block"
+     role="img" aria-label="${p.name} individual petal bead chart">
+    <rect width="${width}" height="${height}" rx="10" fill="#fffdf8"/>
     ${beads}
+    <text x="${width/2}" y="${height-12}" text-anchor="middle"
+      font-size="12" fill="#766b60">ONE COMPLETE PETAL</text>
    </svg>
   </div>
-  ${legend}
-  <div class="chart-information">
-   <div><strong>${total}</strong><span>Petal sections</span></div>
-   <div><strong>${total*16+9}</strong><span>Illustrated flower-head beads</span></div>
-   <div><strong>3</strong><span>Color groups</span></div>
+
+  <div class="bead-legend">
+   <span><i style="background:${data.color}"></i> Petal beads</span>
+   <span>Each circle represents one bead.</span>
   </div>
-  <p class="chart-disclaimer">This is a visual arrangement guide. Exact bead counts, wire paths and construction rows still need to be specified for a fully reproducible pattern.</p>
+
+  <div class="chart-information">
+   <div><strong>${total}</strong><span>Beads in one petal</span></div>
+   <div><strong>${data.rows.length}</strong><span>Rows</span></div>
+   <div><strong>${data.repeat}</strong><span>Petals / loops to make</span></div>
+  </div>
+
+  <div style="background:#fffdf8;border:1px solid #e9e2d6;border-radius:12px;padding:18px;margin-top:15px">
+   <h4>Petal construction</h4>
+   <p><strong>Method:</strong> ${data.method}</p>
+   <p><strong>Row sequence:</strong> ${data.rows.join(" – ")} beads</p>
+   <p><strong>Instructions:</strong> ${data.note}</p>
+  </div>
+
+  <p class="chart-disclaimer">
+   The chart represents a proposed bead arrangement for one petal.
+   Wire routing and final shaping depend on the construction method.
+  </p>
  `;
 }
 
